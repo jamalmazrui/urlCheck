@@ -348,9 +348,11 @@ press Enter and the new setup program is downloaded and started. If you
 already have the newest version, No is the default. If the check fails
 (for example, with no internet connection), a message says so.</p>
 <p>To take every default without answering any questions, run setup from
-a command prompt with <code>/defaults</code>: urlCheck_setup.exe
-/defaults. It does what pressing Enter on every screen would, then
-starts urlCheck. Add <code>/verysilent</code> to see no screens at all,
+a command prompt with <code>/default</code>: urlCheck_setup.exe
+/default. Setup starts itself again with no questions, shows only its
+progress and a Results box, then starts urlCheck. The switch may be
+spelled default, defaults or d, with a slash, a hyphen or nothing before
+it, in any case. Add <code>/verysilent</code> to see no screens at all,
 or <code>/nolaunch</code> to install without starting urlCheck.</p>
 <hr />
 <h2 id="running-urlcheck">Running urlCheck</h2>
@@ -368,10 +370,15 @@ bands that read left to right. Tab moves through its controls in this
 order. Each label has an underlined letter that you can press with
 <strong>Alt</strong> to jump straight to that control:</p>
 <ul>
-<li><strong>Source paths</strong> [S] — one url (https://example.com),
-or a domain (microsoft.com), or several of either separated by spaces,
-or the path to a single plain text file that lists urls, domains, or
-local HTML file paths one per line. The list file may have any
+<li><strong>Source paths</strong> [S] — one url (https://example.com), a
+domain (microsoft.com, tried as https://, then https://www., then
+http://), a local web page, a folder of web pages, or a plain text file
+that lists urls, domains, or local HTML file paths one per line; or
+several of these. Separate several with semicolons, or put one to a
+line. Type each as it is: a path with spaces needs no quotes, though
+quotes still work. An older list separated by spaces still works when
+every word is a source on its own. Start a line with @ to name a text
+file that lists sources, one to a line. The list file may have any
 extension; urlCheck verifies it is plain text by inspecting its
 contents.</li>
 <li><strong>Browse local source</strong> [B] — pick a single source from
@@ -537,7 +544,9 @@ dialog can be translated to a batch file without surprises.</p>
 <ul>
 <li>A single url (<code>https://example.com</code> or just
 <code>example.com</code>)</li>
-<li>Several urls separated by spaces</li>
+<li>Several, separated by semicolons or one to a line (an older list
+separated by spaces still works)</li>
+<li>A local web page, or a folder, which means every web page in it</li>
 <li>The path to a plain text file with one url or local HTML file path
 per line; the file may have any extension</li>
 </ul>

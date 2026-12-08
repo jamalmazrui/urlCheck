@@ -43,7 +43,7 @@ The program itself is in the `exec` folder of the installation, and this guide a
 
 In the dialog, press **F11**. `urlCheck` asks GitHub whether a newer version exists. If one does, Yes is the default: press Enter and the new setup program is downloaded and started. If you already have the newest version, No is the default. If the check fails (for example, with no internet connection), a message says so.
 
-To take every default without answering any questions, run setup from a command prompt with `/defaults`: urlCheck_setup.exe /defaults. It does what pressing Enter on every screen would, then starts urlCheck. Add `/verysilent` to see no screens at all, or `/nolaunch` to install without starting urlCheck.
+To take every default without answering any questions, run setup from a command prompt with `/default`: urlCheck_setup.exe /default. Setup starts itself again with no questions, shows only its progress and a Results box, then starts urlCheck. The switch may be spelled default, defaults or d, with a slash, a hyphen or nothing before it, in any case. Add `/verysilent` to see no screens at all, or `/nolaunch` to install without starting urlCheck.
 
 ---
 
@@ -59,7 +59,7 @@ Launch `urlCheck` from any of these:
 
 The dialog is the one every Homer launch app shows, in rows called bands that read left to right. Tab moves through its controls in this order. Each label has an underlined letter that you can press with **Alt** to jump straight to that control:
 
-- **Source paths** [S] — one url (https://example.com), or a domain (microsoft.com), or several of either separated by spaces, or the path to a single plain text file that lists urls, domains, or local HTML file paths one per line. The list file may have any extension; urlCheck verifies it is plain text by inspecting its contents.
+- **Source paths** [S] — one url (https://example.com), a domain (microsoft.com, tried as https://, then https://www., then http://), a local web page, a folder of web pages, or a plain text file that lists urls, domains, or local HTML file paths one per line; or several of these. Separate several with semicolons, or put one to a line. Type each as it is: a path with spaces needs no quotes, though quotes still work. An older list separated by spaces still works when every word is a source on its own. Start a line with @ to name a text file that lists sources, one to a line. The list file may have any extension; urlCheck verifies it is plain text by inspecting its contents.
 - **Browse local source** [B] — pick a single source from a file picker
 - **Authenticate credentials** [A] — pause after each newly-encountered domain so you can sign in / dismiss cookie banners / accept popups, then press Enter (or click OK in GUI mode) to resume the scan. By default, urlCheck uses a fresh temporary Edge profile and disconnects its automation channel from Edge during the user-interaction pause (which improves the chance of success against sites that detect active automation, such as WhatsApp Web); to use your real profile instead, also mark **Main profile**. If both **Invisible browser** and **Authenticate credentials** are marked, urlCheck overrides Invisible browser at run time and launches Edge with a visible window (an auth prompt requires a visible browser); the override is logged.
 - **Invisible browser** [I] — run Edge with no visible browser window
@@ -138,7 +138,8 @@ Every option in the dialog has a command-line switch named after its label, whos
 urlCheck accepts:
 
 - A single url (`https://example.com` or just `example.com`)
-- Several urls separated by spaces
+- Several, separated by semicolons or one to a line (an older list separated by spaces still works)
+- A local web page, or a folder, which means every web page in it
 - The path to a plain text file with one url or local HTML file path per line; the file may have any extension
 
 Url-list files are detected automatically by content sniffing, not by extension.

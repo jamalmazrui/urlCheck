@@ -2680,7 +2680,7 @@ def getNormalizedUrl(sInput):
     sCandidate = sInput.strip().strip('"')
     sLower = sCandidate.lower()
     # Already has a scheme — pass through as-is
-    if "://" in sLower: return sCandidate
+    if "://" in sLower: return paths.normalizeUrl(sCandidate) or sCandidate
     # Existing local file -- treat as HTML regardless of extension. urlCheck's
     # contract leaves it to the user to ensure the file is HTML-renderable.
     try:
@@ -2695,7 +2695,7 @@ def getNormalizedUrl(sInput):
     # Looks like an IP address (optional port/path)
     if reIpAddress.match(sCandidate): return f"https://{sCandidate}"
     # Looks like a domain name (optional port/path)
-    if reDomain.match(sCandidate): return f"https://{sCandidate}"
+    if reDomain.match(sCandidate): return paths.normalizeUrl(sCandidate) or f"https://{sCandidate}"
     return sCandidate
 
 
@@ -2843,8 +2843,9 @@ def getInitialBrowseDir(sFieldText):
     sFieldText = (sFieldText or "").strip()
     if not sFieldText:
         return getDocumentsDir()
-    # Source field may contain space-separated tokens. Inspect the first.
-    sFirstToken = sFieldText.split()[0] if sFieldText.split() else ""
+    # The source field may hold several sources (the kit's Sources rules). Inspect the first.
+    lsFieldSources = paths.sourceItems(sFieldText)
+    sFirstToken = lsFieldSources[0] if lsFieldSources else ""
     if not sFirstToken:
         return getDocumentsDir()
     # Strip surrounding quotes a user may have typed.
@@ -3113,7 +3114,7 @@ def isUrlListFile(sInput):
 # SOURCES THE DIALOG OFFERS WHEN IT HAS NOTHING ELSE TO SHOW (11 October 2026), the same as urlFido's: the major
 # organizations of and for blind people, so a new user has something real to check at once. The dialog only: on the
 # command line an empty source is still an error, as in every command-line tool. wbu.ngo, not wbu.org.
-sDefaultSources = "acb.org afb.org nfb.org wbu.ngo"
+sDefaultSources = "acb.org; afb.org; nfb.org; wbu.ngo"
 
 # A file with one of these extensions given as the source is a page to scan; any other file is a list of urls.
 setWebPageExts = {".asp", ".aspx", ".htm", ".html", ".jsp", ".mht", ".mhtml", ".php", ".shtml", ".xhtml"}
@@ -3126,67 +3127,59 @@ def looksLikeLocalPath(sText):
 
 
 def classifyInput(sInput):
-    """Classify the source input string.
+    """Classify the source input string, by the kit's Sources rules (kit 1.422.0, 8 December 2026, paths.sourceItems).
 
-    Friendlier parsing rules:
-      1. Strip leading/trailing whitespace.
-      2. Strip a single layer of surrounding double quotes (so the user
-         can paste a Windows path with spaces verbatim, with or without
-         the quotes File Explorer adds when copying a path).
-      3. Test the entire string as a file path FIRST. This means a path
-         containing internal spaces (e.g. C:\\My Documents\\urls.txt) is
-         recognized as a file even without quotes.
-      4. If it is not a file, fall back to space-tokenization, treating
-         the result as one or more urls or domains.
-
-    The user only needs to use quotes when supplying multiple specs and
-    at least one contains a space. For a single path, no quotes are
-    needed -- the entire trimmed input is tested as one path.
-
-    Returns one of:
-      ('listfile', sPath)  -- sInput is a path to an existing file (any
-                              extension), to be parsed as plain text with
-                              one url or local file path per line.
-      ('urls', lUrls)      -- sInput is one or more space-separated urls/
-                              domains. lUrls is the list of tokens, with
-                              quotes around individual tokens stripped.
-      ('error', sReason)   -- sInput is invalid (currently only the empty
-                              case; bad file contents are surfaced later
-                              by getUrlsFromFile with a precise message).
+    Sources are separated by new lines or semicolons and typed verbatim: no quotes are needed around a path with a
+    space, though quotes are still accepted, and an older box separated by spaces (acb.org afb.org) still reads when
+    every word is a source. Each source is judged by the file system first:
+      a web page file (.htm and the like)  -> scanned
+      any other file                       -> a list of urls or local pages, one a line
+      @file                                -> a list too, whatever its extension
+      a folder                             -> every web page in it, as if \\*.htm* followed
+      a pattern (C:\\Pages\\*.htm)         -> its matches
+      a url or a domain (acb.org)          -> scanned; a domain is tried as https://, then https://www., then http://
+      a path that is not there             -> an error that says so
+    Returns ('listfile', sPath) for a lone list file, ('urls', lsTokens) otherwise, or ('error', sReason).
     """
-    sStripped = ""
-    sUnquoted = ""
-    sStripped = (sInput or "").strip()
-    if not sStripped:
+    if not (sInput or "").strip():
         return ("error", "No input provided.")
-    # Strip a single pair of surrounding double quotes.
-    sUnquoted = sStripped
-    if len(sUnquoted) >= 2 and sUnquoted[0] == '"' and sUnquoted[-1] == '"':
-        sUnquoted = sUnquoted[1:-1].strip()
-    # Test the entire (unquoted) input as a file path first. This catches
-    # paths with embedded spaces without requiring the user to add quotes.
-    # A WEB PAGE IS SCANNED, NOT READ AS A LIST; A MISSING PATH OR A FOLDER SAYS SO (11 October 2026). Every existing
-    # file was taken for a list of urls, so a local page given here had each line of its HTML treated as a url; and
-    # a path to nothing, or to a folder, fell through to be tried as a web address. A file with a web page's extension
-    # is now one page to scan; a path that does not exist, or names a folder, is an error that says what was typed.
-    if isUrlListFile(sUnquoted):
-        if pathlib.Path(sUnquoted).suffix.lower() in setWebPageExts:
-            return ("urls", [sUnquoted])
-        return ("listfile", sUnquoted)
-    lsParts = parseSpaceSeparated(sStripped)
-    if looksLikeLocalPath(sUnquoted) and all(looksLikeLocalPath(s) or "\\" in s for s in lsParts) and not any(os.path.isfile(s.strip('"')) for s in lsParts):
-        try:
-            bFolder = pathlib.Path(sUnquoted).expanduser().is_dir()
-        except Exception:
-            bFolder = False
-        if bFolder:
-            return ("error", "%s is a folder. Give a web page, a plain text file listing urls or local pages, or one or more urls." % sUnquoted)
-        return ("error", "No file named %s was found. Check the path, or use Browse source to choose it." % sUnquoted)
-    # Not a single file. Fall back to space-tokenization, but honor
-    # quoted segments so the user can supply a mix of paths-with-spaces
-    # and individual urls.
-    lTokens = parseSpaceSeparated(sStripped)
-    return ("urls", lTokens)
+    lsTokens = paths.sourceItems(sInput)
+    if len(lsTokens) == 1 and isUrlListFile(lsTokens[0]) and pathlib.Path(lsTokens[0]).suffix.lower() not in setWebPageExts:
+        return ("listfile", lsTokens[0])
+    lsOut = []
+    for sToken in lsTokens:
+        sKind = paths.sourceKind(sToken)
+        if sKind == paths.sourceFolder:
+            lsPages = [s for s in paths.expandFiles(sToken) if pathlib.Path(s).suffix.lower() in setWebPageExts]
+            if not lsPages: return ("error", "%s is a folder with no web pages in it. Give web pages, a plain text file listing urls or local pages, or one or more urls." % sToken)
+            lsOut += lsPages
+        elif sKind == paths.sourcePattern:
+            lsFiles = paths.expandFiles(sToken)
+            if not lsFiles: return ("error", "No files match %s." % sToken)
+            lsOut += lsFiles
+        elif sKind == paths.sourceFile and pathlib.Path(sToken).suffix.lower() not in setWebPageExts:
+            try:
+                lsOut += getUrlsFromFile(sToken)
+            except Exception as ex:
+                return ("error", "Could not read the url list %s: %s" % (sToken, ex))
+        elif sKind == paths.sourceMissing and looksLikeLocalPath(sToken):
+            return ("error", "No file named %s was found. Check the path, or use Browse source to choose it." % sToken)
+        else:
+            lsOut.append(sToken)
+    return ("urls", lsOut)
+
+
+def resolveSource(sToken):
+    """A source as it is scanned: a url or domain by the kit's rules -- a moved domain mended and said, an abbreviation
+    tried as https://, https://www. and http:// -- and anything else as getNormalizedUrl makes it."""
+    if paths.sourceKind(sToken) == paths.sourceUrl and not os.path.exists(sToken):
+        sNote = paths.movedNote(sToken)
+        if sNote:
+            print(f"[NOTE] {sNote}")
+            logger.info(sNote)
+        sUrl = paths.reachableUrl(sToken)
+        if sUrl: return sUrl
+    return getNormalizedUrl(sToken)
 
 
 def parseSpaceSeparated(sText):
@@ -3271,7 +3264,7 @@ def parseArguments():
         "sSource",
         nargs="*",
         help=(
-            "One or more urls (or domain names) separated by spaces, or the "
+            "One or more urls or domain names, or the "
             "path to a single plain text file that lists urls, domains, or "
             "local file paths one per line. The list file may have any "
             "extension. Files referenced inside the list are loaded as HTML "
@@ -6179,9 +6172,9 @@ def showGuiDialog(arguments):
             # Browse local source picks a text file listing urls, so the kit's sentence says so (18 November 2026).
             oLaunch.sourcePick = "list"
             tbSource = oLaunch.addSourceBand(sSource,
-                "One url or domain, several separated by spaces, or the path "
-                "to a plain text file listing urls, domains or local files, "
-                "one per line.",
+                "One or more urls or domains such as acb.org, local web pages or folders of them, "
+                "or a plain text file listing urls, domains or local files one per line, "
+                "separated by semicolons or new lines, typed as they are, no quotes needed.",
                 "")
             btnBrowse = oLaunch.browseButton
             dlg.addBand()
@@ -6289,7 +6282,7 @@ def showGuiDialog(arguments):
         # OK. Each check that fails says why and returns to the dialog.
         if not sSource:
             lbcnet.message(
-                "Please enter one or more urls separated by spaces, "
+                "Please enter one or more urls or domains, separated by semicolons, "
                 "or the path to a plain text file of urls.",
                 f"{sProgramName} - Missing source", "ok", "warning")
             continue
@@ -6463,7 +6456,9 @@ def main():
     # text-field semantics (one url, several space-separated urls, or a path
     # to a url list file). Empty list -> empty string -> "no input given."
     if isinstance(arguments.sSource, list):
-        arguments.sSource = " ".join(arguments.sSource).strip()
+        # Each command-line argument is one source, so they are joined by the kit's separator (kit 1.422.0): a path with
+        # a space, quoted for the shell, stays one source.
+        arguments.sSource = paths.joinSources(arguments.sSource)
 
     # -d, --default-settings: forget the saved settings, as the dialog's Default
     # settings button does, and stop.
@@ -6653,7 +6648,7 @@ def main():
         logger.info(f"url list: {vDetail} ({iUrlTotal} url(s))")
     else:
         # sKind == "urls"
-        lUrls = [getNormalizedUrl(sToken) for sToken in vDetail if sToken]
+        lUrls = [resolveSource(sToken) for sToken in vDetail if sToken]
         iUrlTotal = len(lUrls)
         bMultiUrl = iUrlTotal > 1
         if bMultiUrl: logger.info(f"url set: {iUrlTotal} url(s) from the source field")

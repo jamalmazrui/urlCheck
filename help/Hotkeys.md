@@ -25,7 +25,7 @@ Commands in alphabetical order.
 - **OK**, Control+Enter or Enter -- Start the check: Control+Enter from any control, Enter from any but a button.
 - **Open urlCheck**, Alt+Control+Shift+U -- Open the urlCheck dialog from anywhere in Windows, with its desktop shortcut.
 - **Output directory**, Alt+O -- Type the folder under which each page's results folder is made; blank means the current folder.
-- **Source paths**, Alt+S -- Type one url or domain, several separated by spaces, or the path to a plain text file listing urls, domains or local files, one per line.
+- **Source paths**, Alt+S -- Type one or more urls or domains, local web pages or folders of them, or a plain text file listing urls, domains or local files one per line, separated by semicolons or new lines, typed as they are, no quotes needed.
 - **Use configuration**, Alt+U -- Load the saved settings at startup, and save them when you press OK.
 - **View output directory**, Alt+V -- Open the output directory in File Explorer when the run is done.
 - **What This Does**, Shift+F1 -- Say what the control with focus does.
@@ -49,7 +49,7 @@ Keys in order of how many are pressed together, then alphabetically.
 - **Alt+I** -- Invisible browser: Run Edge with no visible window.
 - **Alt+M** -- Main profile: Use your own Edge profile, with its sign-ins; Edge must be closed.
 - **Alt+O** -- Output directory: Type the folder under which each page's results folder is made; blank means the current folder.
-- **Alt+S** -- Source paths: Type one url or domain, several separated by spaces, or the path to a plain text file listing urls, domains or local files, one per line.
+- **Alt+S** -- Source paths: Type one or more urls or domains, local web pages or folders of them, or a plain text file listing urls, domains or local files one per line, separated by semicolons or new lines, typed as they are, no quotes needed.
 - **Alt+U** -- Use configuration: Load the saved settings at startup, and save them when you press OK.
 - **Alt+V** -- View output directory: Open the output directory in File Explorer when the run is done.
 - **Control+Enter** -- OK: Start the check: Control+Enter from any control, Enter from any but a button.
