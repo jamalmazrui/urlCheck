@@ -43,6 +43,8 @@ The program itself is in the `exec` folder of the installation, and this guide a
 
 In the dialog, press **F11**. `urlCheck` asks GitHub whether a newer version exists. If one does, Yes is the default: press Enter and the new setup program is downloaded and started. If you already have the newest version, No is the default. If the check fails (for example, with no internet connection), a message says so.
 
+To take every default without answering any questions, run setup from a command prompt with `/defaults`: urlCheck_setup.exe /defaults. It does what pressing Enter on every screen would, then starts urlCheck. Add `/verysilent` to see no screens at all, or `/nolaunch` to install without starting urlCheck.
+
 ---
 
 ## Running urlCheck
